@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { SLOTS, slotLabel } from "../lib/config";
 import { nowTimeKST, todayKST } from "../lib/date";
 import type { DayStatus } from "../lib/api";
@@ -29,14 +30,14 @@ export default function SlotPicker({ date, status, loading, error, value, onChan
 
   return (
     <ul className={`slots${loading ? " is-loading" : ""}`} aria-busy={loading}>
-      {SLOTS.map((slot) => {
+      {SLOTS.map((slot, i) => {
         const booked = !!status?.bookedSlots.includes(slot);
         const passed = isToday && slot.split("-")[0] <= now;
         const disabled = loading || booked || passed;
         const selected = value === slot;
         const state = loading ? "확인 중" : passed ? "지난 시간" : booked ? "예약 마감" : selected ? "선택됨" : "예약 가능";
         return (
-          <li key={slot}>
+          <li key={slot} style={{ "--i": i } as CSSProperties}>
             <button
               type="button"
               className={`slot${selected ? " is-selected" : ""}${booked ? " is-booked" : ""}${passed ? " is-passed" : ""}`}

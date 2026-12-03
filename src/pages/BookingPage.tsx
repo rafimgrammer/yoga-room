@@ -257,7 +257,7 @@ function Hero() {
         <span className="brand-mark" aria-hidden />
         {ORG}
       </a>
-      <h1 className="hero-title">요가실 예약</h1>
+      <h1 className="hero-title"><span className="hero-word">요가실</span> <span className="hero-word hero-grad">예약</span></h1>
       <ul className="facts">
         <li><Calendar size={16} /> 평일 월–금 운영</li>
         <li><Clock size={16} /> 12:00 – 22:00</li>
@@ -270,6 +270,7 @@ function Hero() {
 function Success({ done, onAgain }: { done: Done; onAgain: () => void }) {
   return (
     <main className="success">
+      <Confetti />
       <div className="success-badge" aria-hidden><Check size={28} /></div>
       <h2 className="success-title">예약이 확정됐어요</h2>
       <p className="success-sub">이 화면을 캡처해 두면 이용할 때 편해요.</p>
@@ -289,5 +290,22 @@ function Success({ done, onAgain }: { done: Done; onAgain: () => void }) {
       <p className="success-help">시간 변경이나 취소는 {CONTACT}로 예약번호와 함께 알려 주세요.</p>
       <button type="button" className="btn btn-quiet" onClick={onAgain}>다른 시간 예약하기</button>
     </main>
+  );
+}
+
+function Confetti() {
+  const colors = ["var(--lime)", "var(--green)", "#ffd36e", "#9fd8c1", "var(--green-deep)"];
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: 28 }, (_, i) => (
+        <i key={i} style={{
+          left: `${(i * 37) % 100}%`,
+          background: colors[i % colors.length],
+          animationDelay: `${(i % 7) * 0.08}s`,
+          animationDuration: `${1.6 + (i % 5) * 0.25}s`,
+          transform: `rotate(${i * 29}deg)`,
+        }} />
+      ))}
+    </div>
   );
 }

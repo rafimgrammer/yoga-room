@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import {
   adminAddBlocked, adminCancel, adminCheck, adminIdCardUrl, adminListBlocked, adminListReservations,
   adminRemoveBlocked, adminSignIn, adminSignOut, type BlockedDate, type Reservation,
@@ -37,28 +37,50 @@ export default function AdminPage() {
   );
 }
 
+// 테스트용: 두 환경변수가 있으면 비밀번호 "1234" 하나로 테스트 관리자 계정에 로그인합니다.
+// 실제 운영 전에는 Netlify에서 두 값을 지워 주세요.
+const TEST_EMAIL = import.meta.env.VITE_TEST_ADMIN_EMAIL as string | undefined;
+const TEST_PW = import.meta.env.VITE_TEST_ADMIN_PASSWORD as string | undefined;
+const TEST_MODE = !!(TEST_EMAIL && TEST_PW);
+const TEST_PIN = "1234";
+
 function Login({ onIn }: { onIn: () => void }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr("");
-    try { await adminSignIn(email, pw); onIn(); }
-    catch (e) { setErr(e instanceof Error ? e.message : "로그인하지 못했습니다."); }
-    finally { setBusy(false); }
+    try {
+      if (TEST_MODE) {
+        if (pw !== TEST_PIN) throw new Error("비밀번호가 올바르지 않습니다.");
+        await adminSignIn(TEST_EMAIL!, TEST_PW!);
+      } else {
+        await adminSignIn(email, pw);
+      }
+      onIn();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "로그인하지 못했습니다.");
+      setShake((n) => n + 1);
+    } finally { setBusy(false); }
   };
   return (
     <form className="login" onSubmit={submit}>
       <h2 className="step-title">관리자 로그인</h2>
-      <div className="field">
-        <label className="field-label" htmlFor="em">이메일</label>
-        <input id="em" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-      </div>
+      {TEST_MODE && <p className="field-help">테스트 모드: 비밀번호만 입력하면 됩니다.</p>}
+      {!TEST_MODE && (
+        <div className="field">
+          <label className="field-label" htmlFor="em">이메일</label>
+          <input id="em" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        </div>
+      )}
       <div className="field">
         <label className="field-label" htmlFor="pw">비밀번호</label>
-        <input id="pw" className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required />
+        <input id="pw" key={shake} className={`input${shake ? " is-shake" : ""}`} type="password" value={pw}
+          onChange={(e) => setPw(e.target.value)} autoComplete="current-password"
+          inputMode={TEST_MODE ? "numeric" : undefined} required />
       </div>
       {err && <p className="field-error">{err}</p>}
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "로그인 중..." : "로그인"}</button>
@@ -130,8 +152,8 @@ function Dashboard() {
                     <tr><th>시간</th><th>대표자</th><th>학번</th><th>전화번호</th><th>인원</th><th>함께 이용</th><th>예약번호</th><th /></tr>
                   </thead>
                   <tbody>
-                    {list.map((r) => (
-                      <tr key={r.id} className={r.status === "cancelled" ? "is-cancelled" : ""}>
+                    {list.map((r, i) => (
+                      <tr key={r.id} className={r.status === "cancelled" ? "is-cancelled" : ""} style={{ "--i": i } as CSSProperties}>
                         <td>{slotLabel(r.time_slot)}</td>
                         <td>{r.representative_name}</td>
                         <td>{r.student_id}</td>
